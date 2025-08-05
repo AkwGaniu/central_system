@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQTT Dashboard</title>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.0/socket.io.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Styles -->
+    <style>
+        /* General Styles */
+        body {
+            background-color: #f8f9fa;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #333;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h2 {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: #0056b3;
+        }
+
+        /* Positioning of Edge Nodes */
+        #edge-node-1 { top: 20px; right: 20px; }   /* Top Right */
+        #edge-node-2 { bottom: 20px; left: 20px; } /* Bottom Left */
+        #edge-node-3 { display: none; bottom: 20px; right: 20px; } /* Bottom Right */
+        #edge-node-4 { display: none; top: 20px; left: 20px; }    /* Top Left */
+
+        .edge-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            width: 200px;
+            height: 230px;
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            font-size: 14px;
+            position: absolute;
+            padding: 10px;
+        }
+
+        /* Wrap sensors horizontally */
+        .sensor-wrapper {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            margin-bottom: 5px;
+        }
+
+        /* Sensor Styles */
+        .sensor {
+            width: 40px;
+            height: 40px;
+            background: red;
+            border-radius: 50%;
+            padding: 2px;
+            display: none; /* Initially hidden */
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 10px;
+        }
+
+        /* Containers Section */
+        .containers {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px;
+            border-radius: 5px;
+            font-size: 12px;
+            text-align: left;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .containers ul {
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .containers li {
+            background: rgba(255, 255, 255, 0.4);
+            padding: 3px;
+            margin-bottom: 3px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        /* Logs Section */
+        .logs {
+            width: 500px;
+            height: 500px;
+            position: absolute;
+            background: linear-gradient(135deg, #28a745, #1c7430);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            text-align: left;
+            padding: 10px 20px;
+        }
+
+        #events {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+            max-height: 430px;
+            overflow-y: scroll;
+            text-align: left;
+        }
+
+        #events li {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 780px) {
+            .edge-node {
+                width: 140px;
+                height: 180px;
+                font-size: 12px;
+            }
+
+            .logs {
+                width: 250px;
+                height: 250px;
+                padding: 10px;
+            }
+        }
+        @media (max-width: 1042px) {
+            .logs {
+                width: 400px;
+                height: 250px;
+                padding: 10px;
+            }
+
+
+        #events {
+            max-height: 200px;
+        }
+
+        }
+    </style>
+</head>
+<body>
+
+    <h2>BTIIC AUTONOMIC IoT SYSTEM</h2>
+
+
+    <div class="edge-node" id="edge-node-1">
+        Edge Node 1
+        <div class="sensor-wrapper">
+            <div class="sensor" id="sensor-1-one"><span>S1</span></div>
+            <div class="sensor" id="sensor-1-two"><span>S2</span></div>
+        </div>
+        <div class="containers">
+            <strong>Containers:</strong>
+            <ul id="containers-1"></ul>
+        </div>
+    </div>
+    <div class="edge-node" id="edge-node-2">
+        Edge Node 2
+        <div class="sensor-wrapper">
+            <div class="sensor" id="sensor-2-one"><span>S1</span></div>
+            <div class="sensor" id="sensor-2-two"><span>S2</span></div>
+        </div>
+        <div class="containers">
+            <div class="containers">
+                <strong>Containers:</strong>
+                <ul id="containers-2"></ul>
+            </div>
+        </div>
+    </div>
+    <div class="edge-node" id="edge-node-3">
+        Edge Node 3
+        <div class="sensor-wrapper">
+            <div class="sensor" id="sensor-3-one"><span>S1</span></div>
+            <div class="sensor" id="sensor-3-two"><span>S2</span></div>
+        </div>
+        <div class="containers">
+            <div class="containers">
+                <strong>Containers:</strong>
+                <ul id="containers-3"></ul>
+            </div>
+        </div>
+    </div>
+    <div class="edge-node" id="edge-node-4">
+        Edge Node 4
+        <div class="sensor-wrapper">
+            <div class="sensor" id="sensor-4-one"><span>S1</span></div>
+            <div class="sensor" id="sensor-4-two"><span>S2</span></div>
+        </div>
+        <div class="containers">
+            <div class="containers">
+                <strong>Containers:</strong>
+                <ul id="containers-4"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logs Section -->
+    <div class="logs">
+        <h3>Logs</h3>
+        <ul id="events"></ul>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            let socket = io.connect("http://" + document.domain + ":" + location.port);
+
+            // Fetch initial data from the API
+            const baseUrl = 'http://18.171.133.213/'
+            // const baseUrl = 'http://127.0.0.1:5001'
+            $.getJSON(`${baseUrl}/metric/edge/log`, function(data) {            
+                $(".sensor").hide();
+                $(".containers ul").empty();
+
+                data.forEach(edgeNode => {
+                    let nodeId = getEdgeNodeId(edgeNode.edge_node_ssid);
+                    if (nodeId) {
+                        // Populate sensors
+                        edgeNode.sensors.forEach(sensor => {
+                            let sensorId = `sensor-${nodeId}-${sensor.split(' ')[1].toLowerCase()}`;
+                            $(`#${sensorId}`).css('display', 'flex');
+                        });
+
+                        // Populate containers
+                        let containerList = $(`#containers-${nodeId}`);
+                        edgeNode.containers.forEach(container => {
+                            containerList.append($(`<li>`).text(container));
+                        });
+                    }
+                });
+            });
+
+            socket.on('log_update', function(payload) {
+                let data = JSON.parse(payload);
+                let source = data.source;
+                let topic = String(data.topic);
+                let newItem = $("<li>").text(`${source}:- ${data.msg}`);
+                $("#events").prepend(newItem);
+
+                // Handle sensor switching
+                if (topic.startsWith("successfully_switched-")) {
+                    const nextNode = data.data.next_node;
+                    const currentNode = data.data.current_node;
+                    let { currentSensorId, nextSensorId } = getSensorId(source, currentNode, nextNode);
+
+                    if (currentSensorId && nextSensorId) {
+                        $(`#sensor-${currentSensorId}`).hide();
+                        $(`#sensor-${nextSensorId}`).css('display', 'flex');
+                    }
+                }
+
+                // Handle container updates
+                if (topic.startsWith("container/")) {
+                    let [_, action] = topic.split("/");
+                    let nodeId = getEdgeNodeId(data.data.edge_node_name);
+                    if (nodeId) {
+                        let containerList = $(`#containers-${nodeId}`);
+                        let containerName = data.data.container_name
+                        if (action === "started") {
+                            containerList.append($(`<li>`).text(containerName));
+                        } else if (action === "removed") {
+                            let item = containerList.find("li").filter(function() {
+                                return $(this).text().trim() === containerName;
+                            }).remove();
+                        }
+                    }
+                }
+            });
+
+            function getEdgeNodeId(nodeName) {
+                const nodeMap = {
+                    'EdgeNodeI': 1,
+                    'EdgeNodeII': 2,
+                    'EdgeNodeIII': 3,
+                    'EdgeNodeIIII': 4
+                };
+                return nodeMap[nodeName] ? nodeMap[nodeName] : false;
+            }
+
+            function getSensorId(sensorName, currentNode, nextNode) {
+                let sensorId = sensorName.split(' ')[1].toLowerCase();
+                const nodeMap = {
+                    'EdgeNodeI': '1',
+                    'EdgeNodeII': '2',
+                    'EdgeNodeIII': '3',
+                    'EdgeNodeIIII': '4'
+                };
+                return {
+                    currentSensorId: nodeMap[currentNode] ? `${nodeMap[currentNode]}-${sensorId}` : false,
+                    nextSensorId: nodeMap[nextNode] ? `${nodeMap[nextNode]}-${sensorId}` : false
+                };
+            }
+        });
+
+    </script>
+</body>
+</html>
